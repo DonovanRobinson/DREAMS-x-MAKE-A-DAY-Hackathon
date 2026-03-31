@@ -1,0 +1,103 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum DonationStatus {
+  pending
+  confirmed
+  failed
+}
+
+enum ApplicationStatus {
+  pending
+  approved
+  denied
+  paid
+}
+
+enum ApplicationCategory {
+  baby_supplies
+  rent_utilities
+  transportation
+  work_tools
+  medical_health
+  groceries
+}
+
+enum PayoutStatus {
+  pending
+  confirmed
+  failed
+}
+
+enum AdminRole {
+  reviewer
+  admin
+  superadmin
+}
+
+model Donor {
+  id             String     @id @default(uuid())
+  wallet_address String     @unique
+  display_name   String?
+  total_donated  Decimal    @default(0) @db.Decimal(18, 6)
+  donation_count Int        @default(0)
+  created_at     DateTime   @default(now())
+  updated_at     DateTime   @updatedAt
+  donations      Donation[]
+}
+
+model Donation {
+  id           String         @id @default(uuid())
+  donor_id     String?
+  donor        Donor?         @relation(fields: [donor_id], references: [id])
+  amount       Decimal        @db.Decimal(18, 6)
+  tx_hash      String         @unique
+  block_number BigInt?
+  status       DonationStatus @default(pending)
+  created_at   DateTime       @default(now())
+  updated_at   DateTime       @updatedAt
+}
+
+model Application {
+  id               String              @id @default(uuid())
+  father_name      String
+  wallet_address   String
+  category         ApplicationCategory
+  amount_requested Decimal             @db.Decimal(18, 6)
+  reason           String
+  status           ApplicationStatus   @default(pending)
+  priority         String              @default("medium")
+  reviewed_by      String?
+  payout           Payout?
+  created_at       DateTime            @default(now())
+  updated_at       DateTime            @updatedAt
+}
+
+model Payout {
+  id               String       @id @default(uuid())
+  application_id   String       @unique
+  application      Application  @relation(fields: [application_id], references: [id])
+  recipient_wallet String
+  amount           Decimal      @db.Decimal(18, 6)
+  tx_hash          String?      @unique
+  block_number     BigInt?
+  status           PayoutStatus @default(pending)
+  impact_note      String?
+  created_at       DateTime     @default(now())
+  updated_at       DateTime     @updatedAt
+}
+
+model Admin {
+  id            String    @id @default(uuid())
+  email         String    @unique
+  password_hash String
+  display_name  String
+  role          AdminRole @default(reviewer)
+  created_at    DateTime  @default(now())
+}

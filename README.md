@@ -1,36 +1,85 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Present Fathers Fund 🌱
 
-## Getting Started
+A transparent crypto micro-grants platform for first-time fathers in Greensboro, NC.  
+Built for the Day X DREAMS Collective Hackathon 2026. Deployed on Base network.
 
-First, run the development server:
+## Setup
 
+### 1. Prerequisites
+- Node.js 20+
+- A Railway PostgreSQL database
+- An Alchemy account (Base app)
+- A pool wallet (create with `cast wallet new`)
+
+### 2. Environment
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.local .env.local  # Already created — fill in your values
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Fill in all values in `.env.local`. See comments in that file.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 3. Install & Generate
+```bash
+npm install
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### 4. Database Setup
+Once `DATABASE_URL` is set in `.env.local`:
+```bash
+npm run db:push    # Push schema to Railway (quick, no migration history)
+# OR
+npm run db:migrate # Create migration files
+```
 
-## Learn More
+### 5. Create Admin Account
+```bash
+ADMIN_EMAIL=you@example.com ADMIN_PASSWORD=yourpassword ADMIN_NAME="Your Name" npm run create-admin
+```
 
-To learn more about Next.js, take a look at the following resources:
+### 6. Run Dev Server
+```bash
+npm run dev
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Visit:
+- http://localhost:3000 — Public site
+- http://localhost:3000/admin — Admin dashboard
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Deployment (Vercel)
 
-## Deploy on Vercel
+```bash
+vercel --prod
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Set all env vars from `.env.local` in the Vercel dashboard.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Switching to Base Mainnet
+
+In `.env.local`, swap:
+```
+USDC_CONTRACT_ADDRESS=0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913
+NEXT_PUBLIC_CHAIN_ID=8453
+NEXT_PUBLIC_BASESCAN_URL=https://basescan.org
+```
+
+Fund the pool wallet with USDC + ~0.005 ETH for gas.
+
+## Architecture
+
+```
+app/              — Next.js App Router pages + API routes
+├── api/v1/       — REST API (donations, applications, admin, webhooks)
+├── admin/        — Admin dashboard (JWT-protected)
+├── donate/       — Donor wallet connect + USDC transfer
+├── apply/        — Father aid application form
+├── feed/         — Public impact feed
+└── receipt/[id]/ — Individual payout receipt
+
+lib/              — Shared utilities
+├── blockchain.ts — viem pool wallet functions
+├── prisma.ts     — Prisma client singleton
+├── auth.ts       — JWT sign/verify
+└── constants.ts  — Chain config, USDC ABI
+
+prisma/schema.prisma — Database models (Donor, Donation, Application, Payout, Admin)
+```
